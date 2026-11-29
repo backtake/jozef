@@ -22,6 +22,9 @@ W trayu: **Napisz polecenie…**, **Wstrzymaj słuchanie** (mikrofon zwolniony),
 
 Do testów z konsolą: `java -jar build\libs\jozef-0.0.1.jar --jozef.speech.stt.provider=console`.
 
+**Jozef się nie pojawia w trayu?** Zajrzyj do `logs\jozef.log` (ostatnie linie mówią, co poszło nie tak).
+W PowerShellu uruchamiaj `.\jozef.cmd` (z kropką i ukośnikiem), z folderu Jozefa.
+
 ## Co umie
 
 | Polecenie (przykłady) | Jak działa |
