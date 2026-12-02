@@ -48,7 +48,13 @@ public class GoogleAuthService {
     private static final String TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
     private static final long AUTH_TIMEOUT_SECONDS = 300;
     /** Without it a hung connection would block the user (and the token lock) for good. */
-    private static final java.time.Duration REQUEST_TIMEOUT = java.time.Duration.ofSeconds(20);
+    private static final java.time.Duration TOKEN_TIMEOUT = java.time.Duration.ofSeconds(20);
+    /**
+     * Deliberately longer than the agent's tool timeout (30 s). That one must fire first: it reports
+     * "outcome unknown, do not retry", while an HTTP timeout looks like a plain failure and would
+     * invite sending the same mail twice.
+     */
+    static final java.time.Duration API_TIMEOUT = java.time.Duration.ofSeconds(60);
 
     private final String clientId;
     private final String clientSecret;
@@ -179,7 +185,7 @@ public class GoogleAuthService {
     public HttpRequest.Builder authorizedRequest(String url) {
         return HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .timeout(REQUEST_TIMEOUT)
+                .timeout(API_TIMEOUT)
                 .header("Authorization", "Bearer " + accessToken());
     }
 
@@ -303,7 +309,7 @@ public class GoogleAuthService {
     private GoogleTokens requestTokens(String formBody) {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(TOKEN_ENDPOINT))
-                .timeout(REQUEST_TIMEOUT)
+                .timeout(TOKEN_TIMEOUT)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(formBody, StandardCharsets.UTF_8))
                 .build();

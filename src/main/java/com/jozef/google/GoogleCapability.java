@@ -324,8 +324,7 @@ public class GoogleCapability implements Capability {
                     String id = gmail.replyToMessage(require(ctx, "message_id"), require(ctx, "body"));
                     return ActionResult.ok("Reply sent (id " + id + ")");
                 }).withConfirmationSummary(args -> {
-                    String body = str(args.get("body")).replaceAll("\\s+", " ").trim();
-                    if (body.length() > 220) body = body.substring(0, 217) + "…";
+                    String body = bodyForConfirmation(args);
                     try {
                         var target = gmail.replyTarget(str(args.get("message_id")));
                         return "odpowiedzieć na maila „" + target.subject() + "” do " + target.to() + ", treść: „" + body + "”";
