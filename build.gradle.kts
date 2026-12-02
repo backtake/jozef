@@ -58,6 +58,9 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Tests must not depend on (or spend) the keys and settings of the person running them.
+    listOf("JOZEF_LLM_PROVIDER", "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
+        "TELEGRAM_BOT_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET").forEach { environment.remove(it) }
 }
 
 tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {

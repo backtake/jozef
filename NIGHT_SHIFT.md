@@ -154,3 +154,15 @@ Brak blokerów. Uwagi nieblokujące do backlogu:
 - [ ] Przy ustawionym `TELEGRAM_BOT_TOKEN` i pustej liście czatów bot odpowiada obcym ich chat ID (z limitem).
 - [ ] Pierwszy start sam pobiera model Vosk: w produkcie zapytać o zgodę lub poinformować.
 - [ ] `jozef.cmd`/autostart zakładają jar w `build/libs/`: instalator dla klienta.
+
+## Aplikacja na telefon — etap 1 (2.12.2026)
+
+Pakiet `com.jozef.server`, ten sam jar z `--server`. Decyzje: PWA zamiast natywnej apki, serwer HTTP z JDK (bez nowych
+zależności), logowanie Google = tożsamość + Kalendarz + Gmail (state, nonce, PKCE), osobny `AgentRuntime` na użytkownika,
+żadnych narzędzi PC, nasłuch tylko na 127.0.0.1.
+Sprawdzone na żywo: tryb próbny z DeepSeek w Chrome (390 px). Niesprawdzone: prawdziwe logowanie Google, prawdziwy telefon, mikrofon.
+Dalej:
+- [ ] Etap 2: PC jako „ręce” (Jozef z traya łączy się z serwerem).
+- [ ] Etap 3: powiadomienia push, przypomnienia, poranny przegląd.
+- [ ] Przed sprzedażą: szyfrowanie tokenów Google, usuwanie konta i danych, strefa czasowa użytkownika,
+      limity kosztów modelu na użytkownika, baza zamiast plików, weryfikacja Google (Gmail = zakres „restricted”).

@@ -47,6 +47,24 @@ public class GoogleCapability implements Capability {
         this.toolRegistry = toolRegistry;
     }
 
+    /** Non-null on the server: what to say when Google is not signed in (a server cannot open a browser). */
+    private String hostedSignInHint;
+
+    /**
+     * Calendar and Gmail tools for one user of the server. The user signs in through the web
+     * app, so there is no setup wizard and no browser is ever opened on this machine.
+     */
+    public static GoogleCapability hosted(ToolRegistry toolRegistry, GoogleAuthService auth, String signInHint) {
+        GoogleCapability google = new GoogleCapability(null, toolRegistry);
+        google.hostedSignInHint = java.util.Objects.requireNonNull(signInHint);
+        google.auth = auth;
+        google.calendar = new GoogleCalendarService(auth, "primary");
+        google.gmail = new GmailService(auth);
+        google.registerCalendarTools();
+        google.registerGmailTools();
+        return google;
+    }
+
     public GoogleAuthService auth() {
         return auth;
     }
@@ -344,6 +362,7 @@ public class GoogleCapability implements Capability {
             try {
                 return executor.apply(ctx);
             } catch (com.jozef.google.auth.GoogleNotSignedInException e) {
+                if (hostedSignInHint != null) return ActionResult.fail(hostedSignInHint);
                 boolean started = auth != null && auth.startSignIn();
                 return ActionResult.fail(started
                         ? "Google is not signed in yet. A browser window with the Google sign-in opened — tell the user "

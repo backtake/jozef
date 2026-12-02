@@ -22,6 +22,12 @@ import org.springframework.context.annotation.Import;
 public class JozefApplication {
 
     public static void main(String[] args) {
+        if (java.util.Arrays.asList(args).contains("--server")) {
+            // The phone app's backend: no tray, microphone or PC tools (see com.jozef.server).
+            System.setProperty("jozef.log.name", "jozef-server"); // two processes must not share a log file
+            com.jozef.server.JozefServer.run(args);
+            return;
+        }
         boolean acquired;
         String problem = null;
         try {

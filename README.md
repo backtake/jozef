@@ -108,3 +108,39 @@ Najważniejsze pakiety: `core.agent` (pętla, potwierdzenia, szybka ścieżka),
 
 Testy nie wymagają sieci, kluczy, mikrofonu ani Google. Zewnętrzne API są
 zastąpione lokalnymi serwerami HTTP albo atrapami.
+
+## Aplikacja na telefon (etap 1, do wypróbowania na komputerze)
+
+Osobny program: serwer z aplikacją webową. Nie steruje komputerem. Każdy użytkownik ma własną rozmowę,
+notatki i dostęp do Google (dane w `data/server/`, niezależnie od Jozefa w trayu; oba mogą działać naraz).
+
+```powershell
+.\gradlew.bat bootJar      # po zmianach w kodzie
+.\jozef-serwer.cmd         # albo dwuklik; otworzy http://localhost:8787
+```
+
+**Bez Google:** „Wypróbuj bez Google” (tylko na tym komputerze): rozmowa, notatki, pogoda, głos.
+
+**Z Google (kalendarz i Gmail):**
+1. W [Google Cloud Console](https://console.cloud.google.com/) utwórz projekt, włącz *Google Calendar API* i *Gmail API*.
+2. Skonfiguruj ekran zgody OAuth (typ *External*). W trybie *Testing* dodaj siebie do użytkowników testowych;
+   Google wylogowuje wtedy co 7 dni, *In production* tego nie robi.
+3. Utwórz *OAuth client ID* typu **Web application** z adresem przekierowania
+   `http://localhost:8787/auth/callback` i pobierz JSON.
+4. Zapisz go jako `data\google-credentials-web.json` i uruchom serwer ponownie.
+   (Klient typu *Desktop* z `data\google-credentials.json` też zadziała, ale tylko na localhost).
+
+**Na telefonie** potrzebny jest adres `https://` prowadzący do serwera (hosting albo tunel, który zachowuje
+nagłówek `Host`). Ustaw wtedy:
+
+| Zmienna | Znaczenie |
+|---|---|
+| `JOZEF_SERVER_URL` | adres, np. `https://jozef.example.com`; dopisz go z `/auth/callback` w kliencie Google |
+| `JOZEF_SERVER_ALLOWED_EMAILS` | konta Google, które mogą się zalogować, po przecinku (wymagane poza localhost) |
+| `JOZEF_SERVER_PORT` | port lokalny, domyślnie 8787 |
+
+Potem w przeglądarce telefonu: „Dodaj do ekranu głównego”.
+
+Prywatność: treść rozmów (także maili i kalendarza, gdy o nie pytasz) trafia do wybranego modelu językowego.
+Mikrofon korzysta z rozpoznawania mowy przeglądarki, które zwykle działa na serwerach Google lub Apple.
+Tokeny Google i rozmowy leżą na serwerze niezaszyfrowane w `data/server/`.

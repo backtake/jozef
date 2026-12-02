@@ -355,7 +355,8 @@ public class AgentRuntime implements AutoCloseable {
             }
         }
         question.append(" Mam to zrobić? Powiedz tak albo nie.");
-        log.info("Asking the user to confirm {} (model text was: {})", pending.describeTools(), modelText);
+        log.info("Asking the user to confirm {}", pending.describeTools());
+        log.debug("Model text replaced by the confirmation question: {}", modelText); // may quote private mail
         sessions.current().addTurn("assistant", question.toString());
         sessions.persist();
         return new AgentResult(question.toString(), executions, true);

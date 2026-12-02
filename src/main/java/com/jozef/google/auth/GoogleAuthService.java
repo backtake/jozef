@@ -116,6 +116,25 @@ public class GoogleAuthService {
         }
     }
 
+    /**
+     * Takes over tokens obtained by another sign-in flow (the server's web login). Google may
+     * omit the refresh token on a repeated consent — the stored one stays valid then.
+     */
+    public synchronized void adoptTokens(GoogleTokens fresh) {
+        GoogleTokens old = tokens != null ? tokens : tokenStore.load();
+        boolean keepOld = (fresh.refreshToken() == null || fresh.refreshToken().isBlank()) && old != null;
+        tokens = keepOld
+                ? new GoogleTokens(fresh.accessToken(), old.refreshToken(), fresh.expiresAtMillis(), fresh.scope())
+                : fresh;
+        tokenStore.save(tokens);
+    }
+
+    /** Whether the user is signed in and granted {@code scope} (Google lets people untick single scopes). */
+    public synchronized boolean hasScope(String scope) {
+        return isSignedIn() && tokens.scope() != null
+                && java.util.Arrays.asList(tokens.scope().split("\\s+")).contains(scope);
+    }
+
     /** True when tokens exist (signed in at least once and not signed out). */
     public synchronized boolean isSignedIn() {
         if (tokens == null) {

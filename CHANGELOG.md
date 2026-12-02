@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.0] - 2026-12-02
+
+### Added
+- Aplikacja na telefon, etap 1: serwer (`jozef-serwer.cmd`) z aplikacją webową, logowaniem Google, czatem, głosem i przyciskami Tak/Nie
+- Logi w `logs/` (`jozef.log`, `jozef-server.log`)
+
 ## [0.11.0] - 2026-11-26 (nocny overhaul, gałąź jozef-overhaul)
 
 ### Fixed (rzeczy, które nie działały)
