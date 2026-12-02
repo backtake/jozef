@@ -109,7 +109,7 @@ final class WebServer implements AutoCloseable {
             } catch (UserAssistant.BusyException e) {
                 json(ex, 409, Map.of("error", "Jeszcze pracuję nad poprzednią wiadomością."));
             } catch (UserAssistant.StaleConfirmationException e) {
-                json(ex, 410, Map.of("error", "To pytanie jest już nieaktualne. Poproś mnie jeszcze raz."));
+                json(ex, 410, Map.of("error", "Rozmowa zmieniła się w międzyczasie. Sprawdź ostatnie pytanie i odpowiedz jeszcze raz."));
             } catch (IOException e) {
                 throw e;
             } catch (Exception e) {
@@ -172,25 +172,29 @@ final class WebServer implements AutoCloseable {
     }
 
     private void history(HttpExchange ex, UserStore.User user) throws IOException {
+        // Busy first, conversation last: a turn that ends in between is then shown or asked for again, never missed.
+        boolean busy = user.assistant().isBusy();
+        String confirmId = user.assistant().currentConfirmId();
         List<Map<String, Object>> turns = new ArrayList<>();
         for (var t : user.assistant().history(HISTORY)) {
             turns.add(Map.of("role", t.role(), "text", t.content(), "at", t.timestamp().toEpochMilli()));
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("turns", turns);
-        out.put("confirmId", user.assistant().currentConfirmId());
-        out.put("busy", user.assistant().isBusy());
+        out.put("confirmId", confirmId);
+        out.put("busy", busy);
         json(ex, 200, out);
     }
 
     private void chat(HttpExchange ex, UserStore.User user) throws IOException {
-        String message = body(ex).path("message").asText("").trim();
+        JsonNode body = body(ex);
+        String message = body.path("message").asText("").trim();
         if (message.isEmpty()) throw new HttpError(400, "Pusta wiadomość.");
         if (message.length() > MAX_MESSAGE) {
             throw new HttpError(413, "Wiadomość jest za długa (najwyżej " + MAX_MESSAGE + " znaków).");
         }
         limitRate(user.profile().id());
-        reply(ex, user.assistant().say(message));
+        reply(ex, user.assistant().say(message, body.path("confirmId").textValue()));
     }
 
     private void confirm(HttpExchange ex, UserStore.User user) throws IOException {

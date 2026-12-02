@@ -49,7 +49,8 @@ final class UserStore {
         return loadOrCreate(new Profile(DEMO_ID, "", ""));
     }
 
-    synchronized User signedIn(GoogleWebLogin.Identity who, GoogleTokens tokens) throws IOException {
+    /** Not synchronized: storing tokens may wait for a running refresh, which must not hold up other users. */
+    User signedIn(GoogleWebLogin.Identity who, GoogleTokens tokens) throws IOException {
         User user = loadOrCreate(new Profile("g" + who.subject(), who.email(), who.name()));
         user.assistant().google().adoptTokens(tokens);
         return user;
@@ -71,7 +72,7 @@ final class UserStore {
         }
     }
 
-    private User loadOrCreate(Profile profile) throws IOException {
+    private synchronized User loadOrCreate(Profile profile) throws IOException {
         User known = find(profile.id());
         if (known != null && known.profile().equals(profile)) return known;
         AtomicFiles.write(root.resolve(profile.id()).resolve("profile.json"), profile, mapper);

@@ -141,10 +141,21 @@ class WebServerTest {
                     .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))));
         }
 
+        String shownQuestion; // like the app: the question visible on this screen
+
         JsonNode say(String message) throws Exception {
-            HttpResponse<String> r = post("/api/chat", Map.of("message", message));
+            HttpResponse<String> r = trySay(message);
             assertThat(r.statusCode()).as(r.body()).isEqualTo(200);
-            return JSON.readTree(r.body());
+            JsonNode reply = JSON.readTree(r.body());
+            shownQuestion = reply.path("confirmId").textValue();
+            return reply;
+        }
+
+        HttpResponse<String> trySay(String message) throws Exception {
+            Map<String, Object> body = new java.util.HashMap<>();
+            body.put("message", message);
+            body.put("confirmId", shownQuestion);
+            return post("/api/chat", body);
         }
 
         JsonNode json(String path) throws Exception {
@@ -279,6 +290,43 @@ class WebServerTest {
         assertThat(b.post("/api/confirm", yes).statusCode()).isEqualTo(200);
         assertThat(JSON.readTree(memory.toFile())).isEmpty();
         assertThat(b.post("/api/confirm", yes).statusCode()).as("double tap").isEqualTo(410);
+    }
+
+    @Test
+    void typedYesApprovesOnlyTheQuestionShownOnThatScreen() throws Exception {
+        Browser laptop = new Browser();
+        laptop.post("/api/demo", Map.of());
+        Browser phone = new Browser();
+        phone.post("/api/demo", Map.of());
+        model = r -> r.messages().get(r.messages().size() - 1).role().equals("user")
+                ? tool("remember_note", Map.of("content", "notatka B")) : text("Zapisane.");
+        laptop.say("zapamiętaj");
+        Path memory = dir.resolve("users/demo/memory.json");
+        String id = JSON.readTree(memory.toFile()).get(0).path("id").asText();
+        model = r -> r.messages().get(r.messages().size() - 1).role().equals("user")
+                ? tool("forget_note", Map.of("note_id", r.messages().toString().contains("usuń B") ? id : "A")) : text("Gotowe.");
+
+        laptop.say("usuń A");
+        phone.shownQuestion = laptop.shownQuestion; // the phone opened the app and sees the same question
+        phone.say("usuń B");
+
+        assertThat(laptop.trySay("tak").statusCode()).as("laptop still shows question A").isEqualTo(410);
+        laptop.shownQuestion = null;
+        assertThat(laptop.trySay("tak").statusCode()).as("laptop shows no question").isEqualTo(410);
+        assertThat(JSON.readTree(memory.toFile())).hasSize(1);
+
+        phone.say("tak");
+        assertThat(JSON.readTree(memory.toFile())).isEmpty();
+    }
+
+    @Test
+    void mailIsConfirmedWithItsWholeText() throws Exception {
+        Browser b = new Browser();
+        b.signIn();
+        String mail = "Dzień dobry,\n" + "bardzo długi tekst ".repeat(30) + "\nKONIEC";
+        model = r -> r.messages().get(r.messages().size() - 1).role().equals("user")
+                ? tool("gmail_send", Map.of("to", "jan@example.com", "subject", "Hej", "body", mail)) : text("ok");
+        assertThat(b.say("wyślij maila").path("text").asText()).contains(mail);
     }
 
     @Test

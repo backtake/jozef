@@ -13,6 +13,8 @@ let me = null;
 let busy = false;
 let recognition = null;
 let pollTimer = null;
+let historyRequest = 0;
+let shownQuestion = null;
 
 // ─── Server ────────────────────────────────────────────────
 
@@ -53,6 +55,7 @@ function scrollDown() {
 
 function addChoices(confirmId) {
   removeChoices();
+  shownQuestion = confirmId || null;
   if (!confirmId) return;
   const box = document.createElement('div');
   box.className = 'choices';
@@ -87,9 +90,35 @@ function setBusy(value) {
   }
 }
 
+/**
+ * After a failed send: shows what the server knows. Never resends by itself, because the message may
+ * have arrived and that could do something twice. A message that did not arrive goes back to the input.
+ */
+async function recover(message, problem) {
+  try {
+    const turns = await loadHistory();
+    if (!turns) return;
+    const lastMine = turns.filter((turn) => turn.role === 'user').pop();
+    const lost = Boolean(message) && lastMine?.text !== message;
+    if (lost) putBack(message);
+    const note = problem || (lost ? 'Wiadomość nie dotarła.' : '');
+    if (note) addMessage('error', note);
+  } catch (e) {
+    putBack(message);
+    showOffline(e);
+  }
+}
+
+function putBack(message) {
+  if (!message || $('input').value) return;
+  $('input').value = message;
+  fitInput();
+}
+
 /** Sends one message or button answer and shows the reply. */
 async function exchange(path, body, shown, spoken) {
   if (busy) return;
+  historyRequest++; // a history answer still on its way is older than this message
   clearTimeout(pollTimer);
   stopSpeaking();
   removeChoices();
@@ -104,18 +133,23 @@ async function exchange(path, body, shown, spoken) {
   } catch (e) {
     setBusy(false);
     if (e.status === 401) return start();
-    if (e.status === 0) {
-      // The phone lost the connection, but Jozef may have got the message and be working on it.
-      // Never resend: that could do something twice. Show what the server knows instead.
-      return loadHistory().catch(showOffline);
+    // 0: the phone lost the connection; 5xx: often a tunnel that gave up waiting for a long answer;
+    // 409/410: another device is using this conversation.
+    if (e.status === 0 || e.status >= 500 || e.status === 409 || e.status === 410) {
+      // A leftover "tak" must not wait in the input under a different question.
+      const keep = e.status === 410 && body.message?.length < 20 ? '' : body.message;
+      return recover(keep, e.status === 0 ? '' : e.message);
     }
     addMessage('error', e.message);
-    if (e.status === 409) pollTimer = setTimeout(() => loadHistory().catch(showOffline), 3000);
+    putBack(body.message);
   }
 }
 
+/** Redraws the conversation; returns its turns, or nothing when a newer request took over. */
 async function loadHistory() {
+  const request = ++historyRequest;
   const history = await api('/api/history');
+  if (request !== historyRequest) return undefined;
   $('offline').hidden = true;
   $('messages').replaceChildren();
   for (const turn of history.turns) addMessage(turn.role === 'user' ? 'user' : 'assistant', turn.text);
@@ -124,6 +158,7 @@ async function loadHistory() {
   addChoices(history.confirmId);
   clearTimeout(pollTimer);
   if (history.busy) pollTimer = setTimeout(() => loadHistory().catch(showOffline), 2000);
+  return history.turns;
 }
 
 function showOffline(e) {
@@ -137,7 +172,8 @@ function sendTyped(text, spoken) {
   if (!message || busy) return;
   $('input').value = '';
   fitInput();
-  exchange('/api/chat', { message }, message, spoken);
+  // The server lets a typed "tak" approve only the question this screen shows.
+  exchange('/api/chat', { message, confirmId: shownQuestion }, message, spoken);
 }
 
 // ─── Voice (the phone's own speech recognition and voice) ──

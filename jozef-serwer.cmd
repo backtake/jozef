@@ -1,6 +1,6 @@
 @echo off
 rem Starts the backend of Jozef's phone app and opens it in the browser.
-rem Closing this window stops the server. Works next to the desktop Jozef.
+rem Closing this window stops the server (so never use -WindowStyle Hidden here: it hides this very window). Works next to the desktop Jozef.
 setlocal
 set "HERE=%~dp0"
 set "JAR=%HERE%build\libs\jozef-0.0.1.jar"
@@ -20,7 +20,7 @@ cd /d "%HERE%"
 title Jozef - serwer
 echo Aplikacja Jozefa: %URL%
 echo Zamknij to okno, zeby zatrzymac serwer.
-start "" /b powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep 5; Start-Process $env:URL"
+start "" /b powershell -NoProfile -Command "Start-Sleep 5; Start-Process $env:URL"
 "%JAVA%" -Xmx512m -Dfile.encoding=UTF-8 -jar "%JAR%" --server
 pause
 goto :eof

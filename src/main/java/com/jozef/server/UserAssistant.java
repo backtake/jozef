@@ -88,8 +88,16 @@ final class UserAssistant {
     /** The question the user answered is no longer the open one. */
     static final class StaleConfirmationException extends RuntimeException {}
 
-    Reply say(String text) {
-        return exclusively(() -> run(text));
+    /**
+     * A typed or spoken message. {@code shownQuestionId} is the question visible on the sender's screen
+     * (or {@code null}): a "tak" must never approve a question that another device opened meanwhile.
+     */
+    Reply say(String text, String shownQuestionId) {
+        return exclusively(() -> {
+            String open = currentConfirmId();
+            if (open != null && !open.equals(shownQuestionId)) throw new StaleConfirmationException();
+            return run(text);
+        });
     }
 
     /** Answer given with the Tak/Nie buttons: counts only for the question it was shown under. */

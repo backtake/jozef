@@ -164,5 +164,6 @@ Sprawdzone na żywo: tryb próbny z DeepSeek w Chrome (390 px). Niesprawdzone: p
 Dalej:
 - [ ] Etap 2: PC jako „ręce” (Jozef z traya łączy się z serwerem).
 - [ ] Etap 3: powiadomienia push, przypomnienia, poranny przegląd.
+- [ ] Przed wystawieniem do internetu: odporność na setki wiszących połączeń (pula wątków `WebServer`).
 - [ ] Przed sprzedażą: szyfrowanie tokenów Google, usuwanie konta i danych, strefa czasowa użytkownika,
       limity kosztów modelu na użytkownika, baza zamiast plików, weryfikacja Google (Gmail = zakres „restricted”).

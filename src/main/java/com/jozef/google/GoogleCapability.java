@@ -281,6 +281,13 @@ public class GoogleCapability implements Capability {
                 }));
     }
 
+    /** Shortened for voice; the app has a screen, so there the user approves the whole text. */
+    private String bodyForConfirmation(Map<String, Object> args) {
+        if (hostedSignInHint != null) return str(args.get("body")).trim();
+        String body = str(args.get("body")).replaceAll("\\s+", " ").trim();
+        return body.length() > 220 ? body.substring(0, 217) + "…" : body;
+    }
+
     private static String str(Object o) {
         return o == null ? "" : o.toString();
     }
@@ -301,8 +308,7 @@ public class GoogleCapability implements Capability {
                             require(ctx, "body"));
                     return ActionResult.ok("Email sent (id " + id + ")");
                 }).withConfirmationSummary(args -> {
-                    String body = str(args.get("body")).replaceAll("\\s+", " ").trim();
-                    if (body.length() > 220) body = body.substring(0, 217) + "…";
+                    String body = bodyForConfirmation(args);
                     return "wysłać e-mail do " + args.get("to") + ", temat: „" + args.get("subject")
                             + "”, treść: „" + body + "”";
                 }));
