@@ -167,3 +167,5 @@ Dalej:
 - [ ] Przed wystawieniem do internetu: odporność na setki wiszących połączeń (pula wątków `WebServer`).
 - [ ] Przed sprzedażą: szyfrowanie tokenów Google, usuwanie konta i danych, strefa czasowa użytkownika,
       limity kosztów modelu na użytkownika, baza zamiast plików, weryfikacja Google (Gmail = zakres „restricted”).
+
+Werdykt reviewera dla etapu 1 (JOZEF-47–49, po dwóch rundach poprawek): **APPROVE**, 275 testów, 0 błędów, 1 pominięty.
